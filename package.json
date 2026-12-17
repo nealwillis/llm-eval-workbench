@@ -1,0 +1,41 @@
+{
+  "name": "llm-eval-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static LLM-as-judge evaluation, cost-latency and regression workbench with a CI regression gate.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "eval": "tsx scripts/run-eval.ts",
+    "samples": "tsx scripts/build-samples.ts",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "homepage": "https://llm-eval-workbench.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nealwillis/llm-eval-workbench.git"
+  }
+}
