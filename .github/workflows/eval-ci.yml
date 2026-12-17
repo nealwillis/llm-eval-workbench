@@ -1,0 +1,76 @@
+name: eval-ci
+
+# Runs both eval suites on every pull request that touches prompts, the judge or
+# the eval harness, and fails the PR when the regression gate does not hold.
+
+on:
+  pull_request:
+    paths:
+      - 'src/eval/**'
+      - 'scripts/**'
+      - 'public/data/**'
+      - 'package*.json'
+      - '.github/workflows/eval-ci.yml'
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Prompt version to evaluate (v1–v4). Empty = latest.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [legal-time-entry, claim-extraction]
+    env:
+      # Add these repository secrets to switch from the simulated models to real API calls.
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      PROMPT: ${{ github.event.inputs.prompt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run eval and enforce regression gate
+        run: |
+          MODE=simulate
+          if [ -n "$ANTHROPIC_API_KEY" ]; then MODE=live; fi
+          npm run eval -- \
+            --suite "${{ matrix.suite }}" \
+            --mode "$MODE" \
+            --commit "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --message "${{ github.event.pull_request.number && format('PR #{0}', github.event.pull_request.number) || 'manual run' }}" \
+            --threshold 0.85 \
+            --max-drop 0.05 \
+            ${PROMPT:+--prompt "$PROMPT"}
+
+      - name: Upload eval artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-${{ matrix.suite }}
+          path: eval-artifacts/${{ matrix.suite }}.json
+          if-no-files-found: warn
+          retention-days: 30
